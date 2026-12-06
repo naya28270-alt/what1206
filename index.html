@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>엔트리(Entry) SW 기초 교육 — 인터랙티브 커리큘럼</title>
+<style>
+  @font-face {
+    font-family: 'Jalnan2';
+    src: url('./Jalnan2TTF.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+  }
+
+  :root {
+    --bg-paper: #ffffff;
+    --line-notebook: #e5e7eb;
+    --ink-black: #111111;
+    --text-body: #4b5563;
+    --accent-lavender: #dfc5fe;
+    --accent-mint: #b9fbc0;
+    --accent-pink: #fbcfe8;
+    --radius-pill: 9999px;
+    --radius-card: 18px;
+    --border-doodle: 2px solid #111111;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    background-color: var(--bg-paper);
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 27px,
+      var(--line-notebook) 27px,
+      var(--line-notebook) 28px
+    );
+    color: var(--ink-black);
+    line-height: 1.6;
+    word-break: keep-all;
+  }
+
+  h1, h2, h3, .font-display, .pill-badge, .num-badge, .nav-btn, .doodle-btn {
+    font-family: 'Jalnan2', 'Malgun Gothic', sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  /* Top Sticky Nav */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(6px);
+    border-bottom: var(--border-doodle);
+    padding: 10px 20px;
+  }
+
+  .topbar-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    font-family: 'Jalnan2', sans-serif;
+    font-size: 1.15rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .nav-btn {
+    text-decoration: none;
+    color: var(--ink-black);
+    font-size: 0.88rem;
+    padding: 6px 13px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid transparent;
+    transition: background 0.15s, border-color 0.15s, transform 0.15s;
+  }
+
+  .nav-btn:hover {
+    background: var(--accent-lavender);
+    border-color: var(--ink-black);
+    transform: translateY(-1px);
+  }
+
+  .doodle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--accent-lavender);
+    color: var(--ink-black);
+    border: var(--border-doodle);
+    border-radius: var(--radius-pill);
+    padding: 9px 18px;
+    font-size: 0.95rem;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 var(--ink-black);
+    transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+  }
+
+  .doodle-btn:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--ink-black);
+    background: #d8b4fe;
+  }
+
+  .doodle-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--ink-black);
+  }
+
+  .doodle-btn.mint { background: var(--accent-mint); }
+  .doodle-btn.mint:hover { background: #86efac; }
+  .doodle-btn.pink { background: var(--accent-pink); }
+  .doodle-btn.pink:hover { background: #f9a8d4; }
+  .doodle-btn.white { background: #ffffff; }
+
+  /* Main Container */
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 28px 20px 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 54px;
+  }
+
+  /* Doodle Card with hand-drawn double border accent */
+  .doodle-card {
+    position: relative;
+    background: rgba(255, 255, 255, 0.92);
+    border: var(--border-doodle);
+    border-radius: var(--radius-card);
+    padding: 26px;
+  }
+
+  .doodle-card::after {
+    content: "";
+    position: absolute;
+    inset: 4px -4px -4px 4px;
+    border: 1.5px solid var(--ink-black);
+    border-radius: var(--radius-card);
+    pointer-events: none;
+    opacity: 0.25;
+  }
+
+  /* Pill & Number Badges */
+  .pill-badge {
+    display: inline-block;
+    background: var(--accent-lavender);
+    border: var(--border-doodle);
+    border-radius: var(--radius-pill);
+    padding: 6px 18px;
+    font-size: 0.95rem;
+  }
+
+  .num-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--accent-lavender);
+    border: 1.8px solid var(--ink-black);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+  }
+
+  /* Hero Section */
+  .hero {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 24px;
+    align-items: center;
+    padding: 36px 34px;
+    overflow: hidden;
+  }
+
+  .hero-school {
+    font-size: 0.95rem;
+    color: var(--text-body);
+    margin-bottom: 10px;
+    font-weight: 700;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.1rem, 4vw, 3.2rem);
+    line-height: 1.2;
+    margin-bottom: 16px;
+  }
+
+  .hero-desc {
+    color: var(--text-body);
+    font-size: 1rem;
+    margin: 16px 0 22px;
+    max-width: 520px;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .hero-art {
+    position: relative;
+    min-height: 280px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  /* Section Header */
+  .sec-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+
+  .sec-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .sec-header h2 {
+    font-size: clamp(1.45rem, 2.5vw, 2rem);
+  }
+
+  /* Interactive Entry 4-Area Explorer */
+  .explorer-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 20px;
+    align-items: stretch;
+  }
+
+  .area-tabs {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .area-tab {
+    background: #fff;
+    border: var(--border-doodle);
+    border-radius: 14px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s, transform 0.15s;
+  }
+
+  .area-tab:hover {
+    transform: translateX(4px);
+  }
+
+  .area-tab.active {
+    background: var(--accent-lavender);
+    box-shadow: 3px 3px 0 var(--ink-black);
+  }
+
+  .area-tab-title {
+    font-family: 'Jalnan2', sans-serif;
+    font-size: 1.05rem;
+  }
+
+  .area-tab-sub {
+    font-size: 0.85rem;
+    color: var(--text-body);
+  }
+
+  .mockup-board {
+    background: #fff;
+    border: var(--border-doodle);
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .mockup-screen {
+    display: grid;
+    grid-template-columns: 1fr 0.9fr 1.2fr;
+    grid-template-rows: 110px 85px;
+    gap: 8px;
+  }
+
+  .mock-zone {
+    border: 2px dashed #9ca3af;
+    border-radius: 12px;
+    padding: 8px;
+    font-family: 'Jalnan2', sans-serif;
+    font-size: 0.85rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    transition: all 0.2s;
+    cursor: pointer;
+    background: #f9fafb;
+  }
+
+  .mock-zone.stage-z { grid-column: 1 / 2; grid-row: 1 / 2; }
+  .mock-zone.obj-z { grid-column: 1 / 2; grid-row: 2 / 3; }
+  .mock-zone.block-z { grid-column: 2 / 3; grid-row: 1 / 3; }
+  .mock-zone.work-z { grid-column: 3 / 4; grid-row: 1 / 3; }
+
+  .mock-zone.active {
+    background: var(--accent-mint);
+    border: 2.5px solid var(--ink-black);
+    transform: scale(1.02);
+    box-shadow: 3px 3px 0 var(--ink-black);
+  }
+
+  .explorer-detail {
+    background: #faf5ff;
+    border: 1.5px solid var(--ink-black);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 0.95rem;
+    color: var(--ink-black);
+  }
+
+  /* Video Section */
+  .video-wrap {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .video-frame {
+    border: 3px solid var(--ink-black);
+    border-radius: 18px;
+    overflow: hidden;
+    background: #111111;
+    box-shadow: 5px 5px 0 var(--accent-lavender);
+  }
+
+  .video-frame video {
+    width: 100%;
+    display: block;
+  }
+
+  .seek-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .seek-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+  }
+
+  .seek-btn {
+    background: #fff;
+    border: 1.5px solid var(--ink-black);
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-family: 'Jalnan2', sans-serif;
+    font-size: 0.82rem;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s, transform 0.1s;
+  }
+
+  .seek-btn:hover {
+    background: var(--accent-mint);
+    transform: translateY(-1px);
+  }
+
+  /* Curriculum Grid */
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+
+  .filter-btns {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    background: #fff;
+    border: 1.8px solid var(--ink-black);
+    border-radius: var(--radius-pill);
+    padding: 6px 14px;
+    font-family: 'Jalnan2', sans-serif;
+    font-size: 0.86rem;
+    cursor: pointer;
+  }
+
+  .filter-btn.active {
+    background: var(--accent-lavender);
+    box-shadow: 2px 2px 0 var(--ink-black);
+  }
+
+  .progress-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #fff;
+    border: 1.8px solid var(--ink-black);
+    border-radius: var(--radius-pill);
+    padding: 5px 14px;
+    font-family: 'Jalnan2', sans-serif;
+    font-size: 0.85rem;
+  }
+
+  .progress-bar-bg {
+    width: 110px;
+    height: 10px;
+    background: #e5e7eb;
+    border-radius: 999px;
+    border: 1px solid var(--ink-black);
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent-mint);
+    transition: width 0.25s;
+  }
+
+  .curr-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+
+  .lesson-card {
+    background: #fff;
+    border: var(--border-doodle);
+    border-radius: var(--radius-card);
+    padding: 18px;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.18s, box-shadow 0.18s;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .lesson-card:hover {
+    transform: translate(-2px, -3px);
+    box-shadow: 5px 5px 0 var(--ink-black);
+  }
+
+  .lesson-card.done {
+    background: #f0fdf4;
+  }
+
+  .lesson-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .done-stamp {
+    font-family: 'Jalnan2', sans-serif;
+    font-size: 0.78rem;
+    background: var(--accent-mint);
+    border: 1.5px solid var(--ink-black);
+    border-radius: var(--radius-pill);
+    padding: 2px 9px;
+  }
+
+  .lesson-card h3 {
+    font-size: 1.1rem;
+    line-height: 1.3;
+  }
+
+  .lesson-card p {
+    font-size: 0.88rem;
+    color: var(--text-body);
+  }
+
+  .lesson-more {
+    font-family: 'Jalnan2', sans-serif;
+    font-size: 0.82rem;
+    color: var(--ink-black);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* Flyer Section */
+  .flyer-layout {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 24px;
+    align-items: center;
+  }
+
+  .flyer-viewer {
+    border: 3px solid var(--ink-black);
+    border-radius: 16px;
+    overflow: hidden;
+    background: #f3f4f6;
+    box-shadow: 5px 5px 0 var(--accent-pink);
+  }
+
+  .flyer-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 8px 10px;
+    background: #fff;
+    border-bottom: 2px solid var(--ink-black);
+  }
+
+  .flyer-tab-btn {
+    border: 1.5px solid var(--ink-black);
+    background: #fff;
+    border-radius: var(--radius-pill);
+    padding: 4px 12px;
+    font-family: 'Jalnan2', sans-serif;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+
+  .flyer-tab-btn.active {
+    background: var(--accent-pink);
+  }
+
+  .flyer-stage img {
+    width: 100%;
+    display: block;
+  }
+
+  .flyer-stage iframe {
+    width: 100%;
+    height: 520px;
+    border: none;
+    display: none;
+  }
+
+  /* Tips 3-col */
+  .tips-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .tip-card {
+    background: #fff;
+    border: var(--border-doodle);
+    border-radius: 16px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .tip-card h3 {
+    font-size: 1.05rem;
+  }
+
+  .tip-card p {
+    font-size: 0.9rem;
+    color: var(--text-body);
+  }
+
+  /* Closing */
+  .closing {
+    display: grid;
+    grid-template-columns: 0.9fr 1.3fr;
+    gap: 20px;
+    align-items: center;
+  }
+
+  .closing h2 {
+    font-size: clamp(1.8rem, 3vw, 2.5rem);
+    margin-bottom: 12px;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 17, 17, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+
+  .modal-overlay.open {
+    display: flex;
+  }
+
+  .modal-box {
+    background: #fff;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 27px,
+      var(--line-notebook) 27px,
+      var(--line-notebook) 28px
+    );
+    border: 3px solid var(--ink-black);
+    border-radius: 22px;
+    box-shadow: 8px 8px 0 var(--ink-black);
+    max-width: 580px;
+    width: 100%;
+    padding: 26px;
+    position: relative;
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid var(--ink-black);
+    background: var(--accent-pink);
+    font-family: 'Jalnan2', sans-serif;
+    cursor: pointer;
+  }
+
+  .modal-missions {
+    margin: 14px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .mission-row {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1.5px solid var(--ink-black);
+    border-radius: 12px;
+    padding: 10px 13px;
+    font-size: 0.94rem;
+  }
+
+  @media (max-width: 880px) {
+    .hero, .explorer-grid, .video-wrap, .flyer-layout, .closing {
+      grid-template-columns: 1fr;
+    }
+    .curr-grid, .tips-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- 상단 네비게이션 -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="num-badge" style="width:30px;height:30px;font-size:0.8rem;">E</span>
+      <span>엔트리 SW 기초 교실</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-btn" href="#about">화면 구역</a>
+      <a class="nav-btn" href="#video">홍보 영상</a>
+      <a class="nav-btn" href="#curriculum">1~9차시</a>
+      <a class="nav-btn" href="#flyer">방과후 전단</a>
+      <a class="nav-btn" href="#tips">지도 팁</a>
+      <a class="doodle-btn" href="./엔트리_기초수업_전체커리큘럼(1-9차시)_경량화.pdf" download="엔트리_기초수업_전체커리큘럼(1-9차시)_경량화.pdf">
+        📥 커리큘럼 PDF
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- 1. 표지 히어로 섹션 -->
+  <section class="doodle-card hero">
+    <div>
+      <div class="hero-school">초등학교 2학년 SW 기초 교육 · 강사: 이지은 선생님</div>
+      <h1>즐거운 SW 수업<br>엔트리 전체 커리큘럼</h1>
+      <div class="pill-badge">1차시 ~ 9차시 수업 안내 및 체험 자료</div>
+      <p class="hero-desc">
+        레고 블록을 조립하듯이 색깔 블록을 연결해 컴퓨터에게 명령을 내리는 엔트리!
+        아래에서 화면 구성, 홍보 영상, 1~9차시 미션, 방과후 전단까지 모두 확인해 보세요.
+      </p>
+      <div class="hero-actions">
+        <a class="doodle-btn" href="./엔트리_기초수업_전체커리큘럼(1-9차시)_경량화.pdf" download="엔트리_기초수업_전체커리큘럼(1-9차시)_경량화.pdf">
+          📥 전체 커리큘럼 PDF 다운로드
+        </a>
+        <a class="doodle-btn mint" href="#video">
+          🎬 홍보 영상 보기
+        </a>
+        <a class="doodle-btn pink" href="#flyer">
+          📄 방과후 전단 보기
+        </a>
+      </div>
+    </div>
+
+    <!-- 손그림 두들 일러스트 (고양이 + 해 + 꿀벌 + 민트 화살표 + 핑크 종이비행기) -->
+    <div class="hero-art">
+      <svg viewBox="0 0 380 300" width="100%" height="290" xmlns="http://www.w3.org/2000/svg">
+        <g transform="translate(295, 42)">
+          <circle cx="0" cy="0" r="22" fill="#fff" stroke="#111" stroke-width="2.5"/>
+          <polygon points="0,-34 -6,-26 6,-26" fill="#fff" stroke="#111" stroke-width="2"/>
+          <polygon points="0,34 -6,26 6,26" fill="#fff" stroke="#111" stroke-width="2"/>
+          <polygon points="-34,0 -26,-6 -26,6" fill="#fff" stroke="#111" stroke-width="2"/>
+          <polygon points="34,0 26,-6 26,6" fill="#fff" stroke="#111" stroke-width="2"/>
+          <circle cx="-7" cy="-3" r="2.2" fill="#111"/><circle cx="7" cy="-3" r="2.2" fill="#111"/>
+          <path d="M-6 7 Q0 12 6 7" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <path d="M40 38 Q90 10 132 32 L124 20 M132 32 L118 39" fill="#b9fbc0" stroke="#111" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <g transform="translate(175, 86) rotate(-12)">
+          <polygon points="0,12 36,0 18,28 14,17" fill="#fbcfe8" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/>
+          <line x1="14" y1="17" x2="36" y2="0" stroke="#111" stroke-width="1.8"/>
+        </g>
+        <g transform="translate(230, 82)">
+          <ellipse cx="-8" cy="-12" rx="10" ry="6" transform="rotate(-25 -8 -12)" fill="#fff" stroke="#111" stroke-width="2"/>
+          <ellipse cx="8" cy="-12" rx="10" ry="6" transform="rotate(25 8 -12)" fill="#fff" stroke="#111" stroke-width="2"/>
+          <ellipse cx="0" cy="4" rx="15" ry="11" fill="#fff" stroke="#111" stroke-width="2.2"/>
+          <line x1="-5" y1="-6" x2="-5" y2="14" stroke="#111" stroke-width="2.2"/>
+          <line x1="4" y1="-6" x2="4" y2="14" stroke="#111" stroke-width="2.2"/>
+          <circle cx="-9" cy="1" r="1.8" fill="#111"/>
+        </g>
+        <g transform="translate(145, 225)">
+          <path d="M-42,60 L-42,-15 L-26,-45 L-8,-20 L14,-20 L32,-45 L45,-15 L45,60 Z" fill="#fff" stroke="#111" stroke-width="3" stroke-linejoin="round"/>
+          <line x1="-5" y1="-20" x2="-5" y2="-6" stroke="#111" stroke-width="3"/>
+          <line x1="5" y1="-20" x2="5" y2="-4" stroke="#111" stroke-width="3"/>
+          <line x1="15" y1="-20" x2="15" y2="-7" stroke="#111" stroke-width="3"/>
+          <path d="M-24,2 L-10,2 M14,2 L28,2" stroke="#111" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M-4,16 Q2,22 8,16 Q14,22 20,16" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="-55" y1="6" x2="-30" y2="10" stroke="#111" stroke-width="2"/>
+          <line x1="-56" y1="18" x2="-30" y2="18" stroke="#111" stroke-width="2"/>
+          <line x1="34" y1="10" x2="58" y2="6" stroke="#111" stroke-width="2"/>
+          <line x1="34" y1="18" x2="59" y2="18" stroke="#111" stroke-width="2"/>
+        </g>
+        <g transform="translate(285, 200)">
+          <path d="M-55,95 L-55,-25 L-34,-65 L-10,-32 L22,-32 L46,-65 L62,-25 L62,95 Z" fill="#fff" stroke="#111" stroke-width="3.2" stroke-linejoin="round"/>
+          <line x1="-6" y1="-32" x2="-6" y2="-10" stroke="#111" stroke-width="4"/>
+          <line x1="8" y1="-32" x2="8" y2="-6" stroke="#111" stroke-width="4"/>
+          <line x1="22" y1="-32" x2="22" y2="-10" stroke="#111" stroke-width="4"/>
+          <circle cx="-18" cy="4" r="4" fill="#111"/><circle cx="24" cy="4" r="4" fill="#111"/>
+          <path d="M-6,22 Q3,30 10,22 Q17,30 24,22" fill="none" stroke="#111" stroke-width="2.8" stroke-linecap="round"/>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 2. 인터랙티브 화면 4가지 구역 탐색기 -->
+  <section id="about" class="doodle-card">
+    <div class="sec-header">
+      <div class="sec-title-wrap">
+        <span class="num-badge">01</span>
+        <h2>엔트리 화면 4가지 구역 눌러보기</h2>
+      </div>
+      <span class="pill-badge">구역을 클릭해 보세요!</span>
+    </div>
+
+    <div class="explorer-grid">
+      <div class="area-tabs">
+        <button class="area-tab active" onclick="selectZone('stage')">
+          <span class="num-badge">①</span>
+          <div>
+            <div class="area-tab-title">무대</div>
+            <div class="area-tab-sub">게임과 애니메이션이 움직이는 화면</div>
+          </div>
+        </button>
+        <button class="area-tab" onclick="selectZone('obj')">
+          <span class="num-badge">②</span>
+          <div>
+            <div class="area-tab-title">오브젝트 목록</div>
+            <div class="area-tab-sub">무대에 등장하는 캐릭터 대기실</div>
+          </div>
+        </button>
+        <button class="area-tab" onclick="selectZone('block')">
+          <span class="num-badge">③</span>
+          <div>
+            <div class="area-tab-title">블록 꾸러미</div>
+            <div class="area-tab-sub">움직임·생김새·소리 명령어 상자</div>
+          </div>
+        </button>
+        <button class="area-tab" onclick="selectZone('work')">
+          <span class="num-badge">④</span>
+          <div>
+            <div class="area-tab-title">블록 조립소</div>
+            <div class="area-tab-sub">블록을 가져와 순서대로 끼우는 곳</div>
+          </div>
+        </button>
+      </div>
+
+      <div class="mockup-board">
+        <div class="mockup-screen">
+          <div class="mock-zone stage-z active" id="mz-stage" onclick="selectZone('stage')">① 무대<br><small>캐릭터가 움직여요</small></div>
+          <div class="mock-zone obj-z" id="mz-obj" onclick="selectZone('obj')">② 오브젝트 목록<br><small>캐릭터 대기실</small></div>
+          <div class="mock-zone block-z" id="mz-block" onclick="selectZone('block')">③ 블록 꾸러미<br><small>명령어 상자</small></div>
+          <div class="mock-zone work-z" id="mz-work" onclick="selectZone('work')">④ 블록 조립소<br><small>블록 끼우는 곳</small></div>
+        </div>
+        <div class="explorer-detail" id="zoneDetail">
+          <strong>① 무대:</strong> 내가 만든 공룡, 열대어, 너구리 친구들이 실제로 말하고 움직이며 게임이 펼쳐지는 메인 화면이에요!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 홍보 영상 섹션 (반으로 줄인 MP4 재생 + 차시별 구간 이동) -->
+  <section id="video" class="doodle-card">
+    <div class="sec-header">
+      <div class="sec-title-wrap">
+        <span class="num-badge">02</span>
+        <h2>엔트리 코딩 수업 홍보 영상</h2>
+      </div>
+      <span class="pill-badge">차시 버튼을 누르면 그 장면으로 바로 이동해요!</span>
+    </div>
+
+    <div class="video-wrap">
+      <div class="video-frame">
+        <video id="promoVideo" controls preload="metadata">
+          <source src="./엔트리_코딩수업_홍보영상.mp4" type="video/mp4">
+          브라우저가 비디오 재생을 지원하지 않습니다.
+        </video>
+      </div>
+
+      <div class="seek-list">
+        <div style="font-family:'Jalnan2',sans-serif; font-size:1.05rem;">🎬 장면 바로가기 (타임스탬프)</div>
+        <p style="font-size:0.86rem; color:var(--text-body); margin-bottom:4px;">
+          원하는 차시 버튼을 클릭하면 영상이 해당 부분으로 이동해 바로 재생됩니다.
+        </p>
+        <div class="seek-grid">
+          <button class="seek-btn" onclick="seekVideo(0)">✨ 인트로 (0:00)</button>
+          <button class="seek-btn" onclick="seekVideo(4.8)">🦕 1차시 · 공룡 (0:05)</button>
+          <button class="seek-btn" onclick="seekVideo(9.2)">🎸 2차시 · 기타 (0:09)</button>
+          <button class="seek-btn" onclick="seekVideo(13.6)">🐠 3차시 · 열대어 (0:14)</button>
+          <button class="seek-btn" onclick="seekVideo(18.0)">🧩 4차시 · 퍼즐 (0:18)</button>
+          <button class="seek-btn" onclick="seekVideo(22.4)">🐞 5차시 · 곤충미로 (0:22)</button>
+          <button class="seek-btn" onclick="seekVideo(26.8)">🌳 6차시 · 정원 (0:27)</button>
+          <button class="seek-btn" onclick="seekVideo(31.2)">🍓 7차시 · 과일받기 (0:31)</button>
+          <button class="seek-btn" onclick="seekVideo(35.6)">🚀 8차시 · 우주미로 (0:36)</button>
+          <button class="seek-btn" onclick="seekVideo(40.0)">🦝 9차시 · 너구리 (0:40)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 1~9차시 인터랙티브 커리큘럼 -->
+  <section id="curriculum" class="doodle-card">
+    <div class="sec-header">
+      <div class="sec-title-wrap">
+        <span class="num-badge">03</span>
+        <h2>한눈에 보는 1~9차시 커리큘럼</h2>
+      </div>
+      <div class="progress-pill">
+        <span>학습 도장: <strong id="doneCount">0</strong> / 9</span>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <div class="filter-btns">
+        <button class="filter-btn active" onclick="filterLessons('all', this)">전체 보기 (9)</button>
+        <button class="filter-btn" onclick="filterLessons('part1', this)">1~5차시 (기초·이동)</button>
+        <button class="filter-btn" onclick="filterLessons('part2', this)">6~9차시 (게임·응용)</button>
+      </div>
+      <span style="font-size:0.86rem; color:var(--text-body);">💡 카드를 클릭하면 오늘의 미션을 자세히 볼 수 있어요!</span>
+    </div>
+
+    <div class="curr-grid" id="currGrid"></div>
+  </section>
+
+  <!-- 5. 방과후 홍보 전단 PDF 뷰어 & 다운로드 -->
+  <section id="flyer" class="doodle-card">
+    <div class="sec-header">
+      <div class="sec-title-wrap">
+        <span class="num-badge">04</span>
+        <h2>방과후 컴퓨터교실 홍보 전단</h2>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a class="doodle-btn pink" href="./엔트리_방과후_홍보전단.pdf" download="엔트리_방과후_홍보전단.pdf">
+          📥 방과후 전단 PDF 다운로드
+        </a>
+        <a class="doodle-btn white" href="./엔트리_방과후_홍보전단.pdf" target="_blank">
+          🔍 새 창에서 PDF 열기
+        </a>
+      </div>
+    </div>
+
+    <div class="flyer-layout">
+      <div class="flyer-viewer">
+        <div class="flyer-tabs">
+          <button class="flyer-tab-btn active" id="tabImg" onclick="switchFlyerView('img')">🖼️ 전단 미리보기</button>
+          <button class="flyer-tab-btn" id="tabPdf" onclick="switchFlyerView('pdf')">📄 PDF 문서 보기</button>
+        </div>
+        <div class="flyer-stage">
+          <img id="flyerImg" src="./flyer_preview.png" alt="방과후 엔트리 홍보 전단 미리보기">
+          <iframe id="flyerPdf" src="./엔트리_방과후_홍보전단.pdf"></iframe>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        <div class="pill-badge" style="align-self:flex-start;">방과후 수업 안내 자료</div>
+        <h3 style="font-size:1.45rem;">초등학생을 위한 신나는 엔트리 방과후 전단!</h3>
+        <p style="color:var(--text-body); font-size:0.95rem;">
+          엔트리 전반적인 학습 내용(게임·애니메이션 제작, 블록 코딩 원리, 인공지능 체험, 작품 발표)과 모집 안내가 한 장에 깔끔하게 정리되어 있습니다.
+        </p>
+        <div class="mission-row">
+          <strong>✅ 바로 인쇄 가능:</strong> A4 1페이지 규격으로 제작되어 가정통신문이나 게시판 홍보용으로 바로 출력할 수 있어요.
+        </div>
+        <div class="mission-row">
+          <strong>✅ 전체 커리큘럼도 함께:</strong> 상단이나 아래 버튼에서 1~9차시 전체 커리큘럼 PDF도 내려받을 수 있습니다.
+        </div>
+        <div>
+          <a class="doodle-btn" href="./엔트리_기초수업_전체커리큘럼(1-9차시)_경량화.pdf" download="엔트리_기초수업_전체커리큘럼(1-9차시)_경량화.pdf">
+            📥 전체 커리큘럼 PDF 다운로드
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. 초등학교 2학년 수업 지도 팁 -->
+  <section id="tips" class="doodle-card">
+    <div class="sec-header">
+      <div class="sec-title-wrap">
+        <span class="num-badge">05</span>
+        <h2>초등학교 2학년 수업 지도 팁</h2>
+      </div>
+      <span class="pill-badge">선생님을 위한 가이드</span>
+    </div>
+    <div class="tips-grid">
+      <div class="tip-card">
+        <span class="num-badge">🔍</span>
+        <h3>오브젝트 선택 확인</h3>
+        <p>다른 오브젝트에 블록을 넣는 실수가 잦으므로, 코딩 전 항상 <strong>"지금 누구에게 명령을 내리고 있나요?"</strong>를 함께 확인합니다.</p>
+      </div>
+      <div class="tip-card">
+        <span class="num-badge">🔄</span>
+        <h3>초기화 습관 들이기</h3>
+        <p>앵두·왕관처럼 ‘모양 숨기기’를 쓴 오브젝트는 시작하기 클릭 시 <strong>‘모양 보이기’</strong>를 꼭 넣도록 안내합니다.</p>
+      </div>
+      <div class="tip-card">
+        <span class="num-badge">👏</span>
+        <h3>작은 성공 칭찬하기</h3>
+        <p>기본 이동만 성공해도 크게 칭찬하고, 빨리 끝낸 학생은 오브젝트 복사나 소리 추가로 <strong>자유 확장</strong>을 유도합니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 마무리 -->
+  <section class="doodle-card closing">
+    <div style="display:flex; justify-content:center;">
+      <svg viewBox="0 0 240 190" width="230" height="180" xmlns="http://www.w3.org/2000/svg">
+        <path d="M25,180 L25,75 Q25,45 50,45 Q75,45 75,75 L75,180 Z" fill="#fff" stroke="#111" stroke-width="3"/>
+        <circle cx="42" cy="75" r="4" fill="#111"/><circle cx="58" cy="75" r="4" fill="#111"/>
+        <path d="M40,95 Q50,86 60,95" fill="none" stroke="#111" stroke-width="2.5"/>
+        <path d="M70,180 L70,105 Q70,78 96,78 Q122,78 122,105 L122,180 Z" fill="#dfc5fe" stroke="#111" stroke-width="3"/>
+        <circle cx="88" cy="108" r="4" fill="#111"/><circle cx="104" cy="108" r="4" fill="#111"/>
+        <path d="M84,124 Q96,134 108,124" fill="none" stroke="#111" stroke-width="2.5"/>
+        <path d="M118,180 L118,55 Q118,28 145,28 Q172,28 172,55 L172,180 Z" fill="#b9fbc0" stroke="#111" stroke-width="3"/>
+        <circle cx="136" cy="60" r="4" fill="#111"/><circle cx="154" cy="60" r="4" fill="#111"/>
+        <path d="M135,78 L155,78" stroke="#111" stroke-width="2.5"/>
+        <path d="M168,180 L168,95 Q168,68 195,68 Q222,68 222,95 L222,180 Z" fill="#fbcfe8" stroke="#111" stroke-width="3"/>
+        <circle cx="186" cy="96" r="4" fill="#111"/><circle cx="204" cy="96" r="4" fill="#111"/>
+        <path d="M185,112 Q195,122 205,112" fill="none" stroke="#111" stroke-width="2.5"/>
+      </svg>
+    </div>
+    <div>
+      <h2>함께 코딩해요,<br>즐거운 엔트리 시간!</h2>
+      <div class="pill-badge" style="margin-bottom:14px;">초등학교 2학년 SW 기초 교육 · 강사: 이지은 선생님</div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;">
+        <a class="doodle-btn" href="./엔트리_기초수업_전체커리큘럼(1-9차시)_경량화.pdf" download="엔트리_기초수업_전체커리큘럼(1-9차시)_경량화.pdf">📥 전체 커리큘럼 PDF</a>
+        <a class="doodle-btn pink" href="./엔트리_방과후_홍보전단.pdf" download="엔트리_방과후_홍보전단.pdf">📥 방과후 전단 PDF</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- 차시 상세 모달 -->
+<div class="modal-overlay" id="lessonModal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+      <span class="num-badge" id="mBadge">01</span>
+      <h3 id="mTitle" style="font-size:1.35rem;"></h3>
+    </div>
+    <div class="pill-badge" id="mTag" style="font-size:0.85rem;"></div>
+    <div class="modal-missions" id="mMissions"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:16px;">
+      <button class="doodle-btn mint" id="mDoneBtn" onclick="toggleCurrentDone()">✅ 이 차시 완료 도장 찍기!</button>
+      <button class="doodle-btn white" onclick="jumpFromModal()">🎬 영상에서 이 차시 보기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const zoneInfo = {
+    stage: "<strong>① 무대:</strong> 내가 만든 공룡, 열대어, 너구리 친구들이 실제로 말하고 움직이며 게임이 펼쳐지는 메인 화면이에요!",
+    obj: "<strong>② 오브젝트 목록:</strong> 무대에 등장할 캐릭터와 배경 친구들이 모여 있는 대기실이에요. 지금 누구에게 명령을 내리는지 꼭 확인해요!",
+    block: "<strong>③ 블록 꾸러미:</strong> 움직임, 생김새, 소리, 흐름 등 색깔별 명령어 블록이 들어있는 상자예요.",
+    work: "<strong>④ 블록 조립소:</strong> 블록 꾸러미에서 블록을 가져와 레고처럼 순서대로 끼워 맞추는 공간이에요!"
+  };
+
+  function selectZone(key) {
+    const keys = ["stage", "obj", "block", "work"];
+    document.querySelectorAll(".area-tab").forEach((el, i) => {
+      el.classList.toggle("active", keys[i] === key);
+    });
+    keys.forEach(k => {
+      document.getElementById("mz-" + k).classList.toggle("active", k === key);
+    });
+    document.getElementById("zoneDetail").innerHTML = zoneInfo[key];
+  }
+
+  function seekVideo(sec) {
+    const v = document.getElementById("promoVideo");
+    v.currentTime = sec;
+    v.play().catch(() => {});
+  }
+
+  function switchFlyerView(mode) {
+    const img = document.getElementById("flyerImg");
+    const pdf = document.getElementById("flyerPdf");
+    const tImg = document.getElementById("tabImg");
+    const tPdf = document.getElementById("tabPdf");
+    if (mode === "img") {
+      img.style.display = "block";
+      pdf.style.display = "none";
+      tImg.classList.add("active");
+      tPdf.classList.remove("active");
+    } else {
+      img.style.display = "none";
+      pdf.style.display = "block";
+      tImg.classList.remove("active");
+      tPdf.classList.add("active");
+    }
+  }
+
+  const lessons = [
+    {
+      id: 1, num: "01", part: "part1", seek: 4.8,
+      title: "엔트리란? (공룡 & 남극 탐험)",
+      tag: "코딩 개념 · 화면 탭 익히기",
+      summary: "코딩(Code + ing)의 뜻과 블록·모양·소리 탭을 익히고 색깔과 배경을 연습해요.",
+      missions: [
+        "개념 배우기: 코딩(Code + ing)의 뜻과 블록 조립 방식 이해하기",
+        "화면 익히기: [블록] 탭, [모양] 탭(오브젝트 수정·그리기), [소리] 탭(소리 추가·삭제)",
+        "기초 연습: 오브젝트 넣어보기, 모양 탭에서 색깔 바꾸기, 배경 지우기"
+      ]
+    },
+    {
+      id: 2, num: "02", part: "part1", seek: 9.2,
+      title: "무대 위 기타리스트",
+      tag: "[모양] 탭 · 애니메이션",
+      summary: "[모양] 탭을 이해하고 모양 바꾸기 블록으로 애니메이션처럼 움직여요.",
+      missions: [
+        "오늘의 미션 1: [모양] 탭에 대해 알아보고 캐릭터의 여러 모양 확인하기",
+        "오늘의 미션 2: 모양 바꾸기 블록을 활용해 오브젝트가 애니메이션처럼 움직이도록 코딩하기"
+      ]
+    },
+    {
+      id: 3, num: "03", part: "part1", seek: 13.6,
+      title: "산호바다의 열대어",
+      tag: "무작위수 · 화면 끝 튕기기",
+      summary: "이동 방향으로 움직이고 회전하며 무작위수와 벽 튕기기를 배워요.",
+      missions: [
+        "오늘의 미션: ‘열대어’ 오브젝트가 이동 방향으로 움직이고 회전하기, 무작위수 사용하기",
+        "혼자 해보기: ‘유령’ 오브젝트는 이동 방향으로 무작위 움직임·무작위 회전, 화면 끝에 닿으면 튕기기"
+      ]
+    },
+    {
+      id: 4, num: "04", part: "part1", seek: 18.0,
+      title: "퍼즐 맞추기 (내친구코딩왕)",
+      tag: "마우스 따라가기 · 도장 찍기",
+      summary: "마우스 포인터를 따라다니며 클릭 시 도장을 찍고 화살표로 모양을 바꿔요.",
+      missions: [
+        "오늘의 미션: 시작하면 마우스 포인터 계속 따라다니기 & 마우스를 클릭하면 도장 찍기",
+        "모양 전환: 왼쪽 화살표 키 → ‘이전’ 모양 / 오른쪽 화살표 키 → ‘다음’ 모양",
+        "확장 활동: 퍼즐 맞추기 & 그림자 맞추기"
+      ]
+    },
+    {
+      id: 5, num: "05", part: "part1", seek: 22.4,
+      title: "곤충미로",
+      tag: "방향키 이동 · 충돌 감지",
+      summary: "좌우·상하로 움직이는 곤충을 피해 쿠키사람이 미로를 탈출해요.",
+      missions: [
+        "오늘의 미션 1: 좌우 또는 상하로 움직이는 곤충 오브젝트 만들기",
+        "오늘의 미션 2: ‘쿠키사람’이 미로의 벽과 곤충에 닿으면 출발 위치로 돌아가 다시 시작하기"
+      ]
+    },
+    {
+      id: 6, num: "06", part: "part2", seek: 26.8,
+      title: "숲 속 정원 가꾸기",
+      tag: "크기 · 회전 · 모양 바꾸기",
+      summary: "여러 모양을 추가하고 키보드와 마우스로 크기·회전을 조절해 정원을 꾸며요.",
+      missions: [
+        "오늘의 미션: 오브젝트에 여러 가지 모양 추가하기, 마우스 포인터 따라 움직이기",
+        "키보드·마우스 조작: 클릭 시 도장 찍기 / 위·아래 화살표 크기 / 좌·우 화살표 회전 / 스페이스키 다음 모양"
+      ]
+    },
+    {
+      id: 7, num: "07", part: "part2", seek: 31.2,
+      title: "하늘에서 과일이 내려와요",
+      tag: "무작위 위치 하강 · 소리",
+      summary: "무작위 위치에서 내려오는 과일을 난쟁이가 받아먹고 소리가 나게 해요.",
+      missions: [
+        "오늘의 미션 1: 과일 오브젝트가 무작위 위치에서 아래로 내려오기",
+        "오늘의 미션 2: ‘난쟁이’가 좌우로 이동할 때 이동 방향을 바라보며 움직이기",
+        "오늘의 미션 3: ‘난쟁이’에 닿으면 과일들은 모양 숨기기 & 먹는 소리 추가하기"
+      ]
+    },
+    {
+      id: 8, num: "08", part: "part2", seek: 35.6,
+      title: "우주미로",
+      tag: "초시계 · 장애물 · 정지",
+      summary: "장애물을 피해 왕관을 모으고 사이렌에 닿아 초시계를 멈춰요.",
+      missions: [
+        "오늘의 미션 1: ‘막대’와 ‘파리’는 좌우로 움직이기",
+        "오늘의 미션 2: ‘로봇 고양이’는 방향키로 움직이고, ‘막대’나 ‘파리’에 닿으면 출발 위치로 가기",
+        "오늘의 미션 3 & 4: ‘왕관’ 닿으면 숨기기 / ‘사이렌’ 닿으면 초시계 정지하고 색깔 바꾼 후 멈추기"
+      ]
+    },
+    {
+      id: 9, num: "09", part: "part2", seek: 40.0,
+      title: "너구리 게임",
+      tag: "점프 · 사다리 · 종합 게임",
+      summary: "화살표 이동, 점프, 사다리 오르기, 앵두 먹기, 압정 피하기 종합 게임이에요.",
+      missions: [
+        "미션 1 & 2: 좌우 화살표로 움직이며 모양 바꾸기 / 스페이스키 누르면 점프하기",
+        "미션 3: 위·아래 화살표키를 눌렀을 때 사다리에 닿이는 동안 위로 올라가기",
+        "미션 4 & 5: 앵두는 너구리에 닿으면 숨기기 / 압정이 너구리에 닿으면 모두 멈추기"
+      ]
+    }
+  ];
+
+  let currentFilter = "all";
+  let activeLesson = null;
+  let doneSet = new Set(JSON.parse(localStorage.getItem("entry_wow_done") || "[]"));
+
+  function saveDone() {
+    localStorage.setItem("entry_wow_done", JSON.stringify([...doneSet]));
+    document.getElementById("doneCount").textContent = doneSet.size;
+    document.getElementById("progressFill").style.width = `${(doneSet.size / lessons.length) * 100}%`;
+  }
+
+  function renderLessons() {
+    const grid = document.getElementById("currGrid");
+    grid.innerHTML = "";
+    lessons
+      .filter(l => currentFilter === "all" || l.part === currentFilter)
+      .forEach(l => {
+        const isDone = doneSet.has(l.id);
+        const card = document.createElement("div");
+        card.className = "lesson-card" + (isDone ? " done" : "");
+        card.onclick = () => openModal(l.id);
+        card.innerHTML = `
+          <div>
+            <div class="lesson-card-top">
+              <span class="num-badge">${l.num}</span>
+              ${isDone ? '<span class="done-stamp">✔ 완료!</span>' : `<span style="font-size:0.78rem;color:#6b7280;">${l.tag}</span>`}
+            </div>
+            <h3 style="margin-top:10px;">${l.title}</h3>
+            <p style="margin-top:6px;">${l.summary}</p>
+          </div>
+          <div class="lesson-more">자세히 보기 →</div>
+        `;
+        grid.appendChild(card);
+      });
+    saveDone();
+  }
+
+  function filterLessons(part, btn) {
+    currentFilter = part;
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderLessons();
+  }
+
+  function openModal(id) {
+    activeLesson = lessons.find(l => l.id === id);
+    if (!activeLesson) return;
+    document.getElementById("mBadge").textContent = activeLesson.num;
+    document.getElementById("mTitle").textContent = activeLesson.title;
+    document.getElementById("mTag").textContent = activeLesson.tag;
+    const mBox = document.getElementById("mMissions");
+    mBox.innerHTML = activeLesson.missions.map(m => `<div class="mission-row">• ${m}</div>`).join("");
+    const doneBtn = document.getElementById("mDoneBtn");
+    doneBtn.textContent = doneSet.has(activeLesson.id) ? "↩ 완료 도장 취소하기" : "✅ 이 차시 완료 도장 찍기!";
+    document.getElementById("lessonModal").classList.add("open");
+  }
+
+  function closeModal() {
+    document.getElementById("lessonModal").classList.remove("open");
+  }
+
+  function toggleCurrentDone() {
+    if (!activeLesson) return;
+    if (doneSet.has(activeLesson.id)) {
+      doneSet.delete(activeLesson.id);
+    } else {
+      doneSet.add(activeLesson.id);
+    }
+    renderLessons();
+    openModal(activeLesson.id);
+  }
+
+  function jumpFromModal() {
+    if (!activeLesson) return;
+    const t = activeLesson.seek;
+    closeModal();
+    document.getElementById("video").scrollIntoView({ behavior: "smooth" });
+    setTimeout(() => seekVideo(t), 400);
+  }
+
+  renderLessons();
+</script>
+</body>
+</html>
