@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>엔트리 예제 분석 대시보드 — Dashboard</title>
+<style>
+  @font-face {
+    font-family: 'Jalnan2';
+    src: url('./Jalnan2TTF.ttf') format('truetype');
+  }
+
+  :root {
+    --bg-paper: #ffffff;
+    --line-notebook: #e5e7eb;
+    --ink-black: #111111;
+    --text-body: #4b5563;
+    --accent-lavender: #dfc5fe;
+    --accent-mint: #b9fbc0;
+    --accent-pink: #fbcfe8;
+    --accent-yellow: #fef08a;
+    --accent-sky: #bae6fd;
+    --radius-pill: 9999px;
+    --radius-card: 18px;
+    --border-doodle: 2px solid #111111;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    background-color: var(--bg-paper);
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 27px,
+      var(--line-notebook) 27px,
+      var(--line-notebook) 28px
+    );
+    color: var(--ink-black);
+    line-height: 1.55;
+    word-break: keep-all;
+  }
+
+  h1, h2, h3, .font-display, .pill-badge, .num-badge, .doodle-btn, .filter-chip {
+    font-family: 'Jalnan2', 'Malgun Gothic', sans-serif;
+  }
+
+  /* Topbar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(6px);
+    border-bottom: var(--border-doodle);
+    padding: 10px 20px;
+  }
+
+  .topbar-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    font-family: 'Jalnan2', sans-serif;
+    font-size: 1.15rem;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .num-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--accent-lavender);
+    border: 1.8px solid var(--ink-black);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+  }
+
+  .pill-badge {
+    display: inline-block;
+    background: var(--accent-lavender);
+    border: 1.8px solid var(--ink-black);
+    border-radius: var(--radius-pill);
+    padding: 4px 14px;
+    font-size: 0.84rem;
+  }
+
+  .doodle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--accent-lavender);
+    color: var(--ink-black);
+    border: var(--border-doodle);
+    border-radius: var(--radius-pill);
+    padding: 8px 16px;
+    font-size: 0.88rem;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 var(--ink-black);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+
+  .doodle-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink-black); }
+  .doodle-btn.mint { background: var(--accent-mint); }
+  .doodle-btn.pink { background: var(--accent-pink); }
+  .doodle-btn.white { background: #fff; }
+
+  .container {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 24px 20px 60px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .doodle-card {
+    position: relative;
+    background: rgba(255, 255, 255, 0.94);
+    border: var(--border-doodle);
+    border-radius: var(--radius-card);
+    padding: 20px 22px;
+  }
+
+  .doodle-card::after {
+    content: "";
+    position: absolute;
+    inset: 4px -4px -4px 4px;
+    border: 1.5px solid var(--ink-black);
+    border-radius: var(--radius-card);
+    pointer-events: none;
+    opacity: 0.2;
+  }
+
+  /* Excel Input & Filter Bar */
+  .control-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 18px;
+    align-items: center;
+  }
+
+  .drop-zone {
+    border: 2.5px dashed var(--ink-black);
+    border-radius: 14px;
+    background: #faf5ff;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .drop-zone.dragover { background: var(--accent-mint); }
+
+  .filter-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .filter-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .filter-label {
+    font-family: 'Jalnan2', sans-serif;
+    font-size: 0.88rem;
+    min-width: 82px;
+  }
+
+  .filter-chip {
+    background: #fff;
+    border: 1.6px solid var(--ink-black);
+    border-radius: var(--radius-pill);
+    padding: 5px 13px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+
+  .filter-chip:hover { transform: translateY(-1px); }
+  .filter-chip.active { background: var(--accent-lavender); box-shadow: 2px 2px 0 var(--ink-black); }
+  .filter-chip.mint.active { background: var(--accent-mint); }
+
+  .search-input {
+    border: 1.8px solid var(--ink-black);
+    border-radius: var(--radius-pill);
+    padding: 7px 14px;
+    font-size: 0.88rem;
+    width: 240px;
+    outline: none;
+  }
+
+  /* KPI Row */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  .kpi-card {
+    background: #fff;
+    border: var(--border-doodle);
+    border-radius: 16px;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 4px 4px 0 var(--accent-lavender);
+  }
+
+  .kpi-card:nth-child(2) { box-shadow: 4px 4px 0 var(--accent-mint); }
+  .kpi-card:nth-child(3) { box-shadow: 4px 4px 0 var(--accent-pink); }
+  .kpi-card:nth-child(4) { box-shadow: 4px 4px 0 var(--accent-sky); }
+
+  .kpi-label { font-size: 0.85rem; color: var(--text-body); font-weight: 700; }
+  .kpi-val { font-family: 'Jalnan2', sans-serif; font-size: 2rem; line-height: 1.15; margin-top: 4px; }
+  .kpi-sub { font-size: 0.78rem; color: #6b7280; margin-top: 2px; }
+  .kpi-ico { font-size: 2rem; }
+
+  /* Charts Grid */
+  .charts-2 {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 18px;
+  }
+
+  .charts-even {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+
+  .chart-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    gap: 8px;
+  }
+
+  .chart-head h3 {
+    font-size: 1.08rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .chart-box {
+    width: 100%;
+    min-height: 250px;
+    position: relative;
+  }
+
+  /* Donut legend */
+  .donut-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .legend-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.86rem;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .legend-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    border: 1.5px solid var(--ink-black);
+    flex-shrink: 0;
+  }
+
+  /* Heatmap */
+  .heatmap-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+
+  .heatmap-table th, .heatmap-table td {
+    border: 1.5px solid var(--ink-black);
+    padding: 7px 6px;
+    text-align: center;
+  }
+
+  .heatmap-table th {
+    background: #f3f4f6;
+    font-family: 'Jalnan2', sans-serif;
+  }
+
+  .hm-on {
+    background: var(--accent-mint);
+    font-weight: 700;
+  }
+
+  .hm-off {
+    background: #f9fafb;
+    color: #cbd5e1;
+  }
+
+  /* Data Table */
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+
+  table.data-table th {
+    background: var(--ink-black);
+    color: #fff;
+    font-family: 'Jalnan2', sans-serif;
+    padding: 10px 10px;
+    text-align: left;
+    border: 1px solid var(--ink-black);
+  }
+
+  table.data-table td {
+    padding: 10px 10px;
+    border: 1.5px solid var(--ink-black);
+    background: #fff;
+    vertical-align: top;
+  }
+
+  table.data-table tr:nth-child(even) td {
+    background: #f9fafb;
+  }
+
+  .tag-pill {
+    display: inline-block;
+    background: var(--accent-lavender);
+    border: 1px solid var(--ink-black);
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 0.76rem;
+    margin: 2px 3px 2px 0;
+  }
+
+  /* SVG Tooltip */
+  .svg-tip {
+    position: fixed;
+    pointer-events: none;
+    background: var(--ink-black);
+    color: #fff;
+    font-size: 0.8rem;
+    padding: 6px 10px;
+    border-radius: 8px;
+    display: none;
+    z-index: 200;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 960px) {
+    .control-grid, .charts-2, .charts-even { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="num-badge">📊</span>
+      <span>엔트리 예제 분석 대시보드</span>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+      <a class="doodle-btn white" href="./index.html">🏠 커리큘럼 웹페이지</a>
+      <a class="doodle-btn mint" href="./엔트리_예제_정리.xlsx" download="엔트리_예제_정리.xlsx">📥 예제정리 엑셀 다운로드</a>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- 엑셀 입력 + 구분별 필터 컨트롤 -->
+  <section class="doodle-card">
+    <div class="control-grid">
+      <div class="filter-section">
+        <div class="filter-row">
+          <span class="filter-label">📚 단계 구분</span>
+          <button class="filter-chip active" onclick="setStageFilter('all', this)">전체 (1~9차시)</button>
+          <button class="filter-chip" onclick="setStageFilter('basic', this)">기초 입문 (1~3차시)</button>
+          <button class="filter-chip" onclick="setStageFilter('inter', this)">상호작용·미로 (4~6차시)</button>
+          <button class="filter-chip" onclick="setStageFilter('game', this)">게임 프로젝트 (7~9차시)</button>
+        </div>
+        <div class="filter-row">
+          <span class="filter-label">🧩 개념 구분</span>
+          <button class="filter-chip mint active" onclick="setConceptFilter('all', this)">전체 개념</button>
+          <button class="filter-chip mint" onclick="setConceptFilter('반복', this)">반복·모양</button>
+          <button class="filter-chip mint" onclick="setConceptFilter('마우스', this)">마우스·도장</button>
+          <button class="filter-chip mint" onclick="setConceptFilter('방향키', this)">방향키·충돌</button>
+          <button class="filter-chip mint" onclick="setConceptFilter('좌표', this)">좌표·무작위</button>
+          <button class="filter-chip mint" onclick="setConceptFilter('초시계', this)">초시계·게임</button>
+        </div>
+        <div class="filter-row">
+          <span class="filter-label">🔍 키워드</span>
+          <input type="text" class="search-input" id="searchInput" placeholder="차시, 제목, 오브젝트, 블록 검색..." oninput="applyFilters()">
+          <button class="filter-chip" onclick="resetFilters()">↺ 필터 초기화</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="drop-zone" id="dropZone" onclick="document.getElementById('xlsxInput').click()">
+          <div>
+            <div style="font-family:'Jalnan2',sans-serif; font-size:0.98rem;">📂 엑셀 파일(.xlsx) 불러오기</div>
+            <div id="excelStatus" style="font-size:0.82rem; color:var(--text-body); margin-top:3px;">
+              현재 데이터: <strong>엔트리_예제_정리.xlsx</strong> (클릭하거나 파일을 드래그해 새 엑셀 입력)
+            </div>
+          </div>
+          <span class="doodle-btn" style="padding:6px 14px; font-size:0.82rem;">파일 선택</span>
+          <input type="file" id="xlsxInput" accept=".xlsx" style="display:none">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- KPI 요약 카드 4종 -->
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div>
+        <div class="kpi-label">선택된 차시 수</div>
+        <div class="kpi-val" id="kpiLessons">9</div>
+        <div class="kpi-sub">전체 9차시 중 표시</div>
+      </div>
+      <div class="kpi-ico">📘</div>
+    </div>
+    <div class="kpi-card">
+      <div>
+        <div class="kpi-label">총 오브젝트 수</div>
+        <div class="kpi-val" id="kpiObjects">0</div>
+        <div class="kpi-sub" id="kpiObjSub">동작 0 · 배경/고정 0</div>
+      </div>
+      <div class="kpi-ico">🎭</div>
+    </div>
+    <div class="kpi-card">
+      <div>
+        <div class="kpi-label">총 사용 블록 수</div>
+        <div class="kpi-val" id="kpiBlocks">0</div>
+        <div class="kpi-sub" id="kpiBlockAvg">차시당 평균 0개</div>
+      </div>
+      <div class="kpi-ico">🧩</div>
+    </div>
+    <div class="kpi-card">
+      <div>
+        <div class="kpi-label">고유 블록 종류</div>
+        <div class="kpi-val" id="kpiUniqueBlocks">0</div>
+        <div class="kpi-sub">실제 스크립트 기준</div>
+      </div>
+      <div class="kpi-ico">⚡</div>
+    </div>
+  </section>
+
+  <!-- 시각화 1 & 2: 차시별 오브젝트·블록 막대차트 + 개념 비중 도넛차트 -->
+  <section class="charts-2">
+    <div class="doodle-card">
+      <div class="chart-head">
+        <h3><span class="num-badge">1</span> 차시별 오브젝트 수 &amp; 사용 블록 수</h3>
+        <span class="pill-badge">막대에 마우스를 올려보세요</span>
+      </div>
+      <div class="chart-box" id="barChartBox"></div>
+    </div>
+
+    <div class="doodle-card">
+      <div class="chart-head">
+        <h3><span class="num-badge">2</span> 학습 단계·구분별 비중</h3>
+        <span class="pill-badge">Donut Chart</span>
+      </div>
+      <div class="chart-box donut-wrap" id="donutChartBox"></div>
+    </div>
+  </section>
+
+  <!-- 시각화 3 & 4: 복잡도 추이 라인차트 + 많이 쓰인 블록 TOP 10 -->
+  <section class="charts-even">
+    <div class="doodle-card">
+      <div class="chart-head">
+        <h3><span class="num-badge">3</span> 차시 진행별 코딩 블록 복잡도 추이</h3>
+        <span class="pill-badge">Area Trend</span>
+      </div>
+      <div class="chart-box" id="lineChartBox"></div>
+    </div>
+
+    <div class="doodle-card">
+      <div class="chart-head">
+        <h3><span class="num-badge">4</span> 가장 많이 사용된 엔트리 블록 TOP 8</h3>
+        <span class="pill-badge">Ranking</span>
+      </div>
+      <div class="chart-box" id="rankChartBox"></div>
+    </div>
+  </section>
+
+  <!-- 시각화 5 & 6: 스크립트 보유 비율 게이지 + 차시×개념 매트릭스 히트맵 -->
+  <section class="charts-2">
+    <div class="doodle-card">
+      <div class="chart-head">
+        <h3><span class="num-badge">5</span> 차시 × 핵심 코딩 개념 매트릭스 히트맵</h3>
+        <span class="pill-badge">Concept Heatmap</span>
+      </div>
+      <div class="table-wrap" id="heatmapBox"></div>
+    </div>
+
+    <div class="doodle-card">
+      <div class="chart-head">
+        <h3><span class="num-badge">6</span> 오브젝트 역할 분포 (동작 vs 배경·고정)</h3>
+        <span class="pill-badge">Object Breakdown</span>
+      </div>
+      <div class="chart-box" id="stackedBox"></div>
+    </div>
+  </section>
+
+  <!-- 필터링된 상세 데이터 테이블 -->
+  <section class="doodle-card">
+    <div class="chart-head">
+      <h3><span class="num-badge">📋</span> 구분별 필터링 결과 상세 표 (<span id="tableCount">0</span>건)</h3>
+      <span class="pill-badge">엑셀 연동 데이터</span>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width:70px;">차시</th>
+            <th style="width:160px;">제목(주제)</th>
+            <th style="width:180px;">핵심 코딩 개념</th>
+            <th>학습 내용 및 동작 설명</th>
+            <th style="width:170px;">사용 오브젝트</th>
+            <th style="width:90px; text-align:center;">블록 수</th>
+          </tr>
+        </thead>
+        <tbody id="dataTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<div class="svg-tip" id="svgTip"></div>
+
+<script>
+  const FALLBACK_DATA = {"summary": [{"ch": "1차시", "file": "1차시-공룡.ent", "title": "공룡과 타이거마스크의 대화", "concept": "순차 실행, 말하기, 기다리기, 보이기/숨기기", "content": "공룡이 먼저 2초간 말하고, 2초 기다린 뒤 타이거마스크가 나타나 대답하는 순서대로 실행되는 애니메이션 만들기", "objects": "공룡, 타이거마스크, 기도하는 사람(1), 도시(1)", "blocks": "시작하기 버튼을 클릭했을 때, ~를 ~초 동안 말하기, 모양 숨기기/보이기, ~초 기다리기"}, {"ch": "2차시", "file": "2차시-기타.ent", "title": "무대 위 기타리스트", "concept": "정해진 횟수 반복(~번 반복하기), 모양 바꾸기", "content": "기타리스트가 10번 반복하며 0.5초 간격으로 연주 자세 모양을 번갈아 바꾸는 애니메이션 만들기", "objects": "기타리스트, 드럼 - 크래쉬심벌, 드럼 - 스네어드럼, 무대", "blocks": "시작하기 버튼을 클릭했을 때, 10번 반복하기, ~모양으로 바꾸기, 0.5초 기다리기"}, {"ch": "3차시", "file": "3차시-열대어.ent", "title": "산호바다의 열대어", "concept": "무한 반복(계속 반복하기), 무작위수, 벽에서 튕기기", "content": "열대어가 0~5 사이의 무작위 속도와 회전 각도로 계속 헤엄치다가 화면 끝에 닿으면 튕기게 만들기", "objects": "열대어, 바닷속(2)", "blocks": "계속 반복하기, 이동 방향으로 ~만큼 움직이기, 방향을 ~만큼 회전하기, 0부터 5 사이의 무작위수, 화면 끝에 닿으면 튕기기"}, {"ch": "4차시", "file": "4차시-퍼즐 맞추기.ent", "title": "할로윈 마을 퍼즐 맞추기", "concept": "마우스 따라가기, 클릭 감지, 도장 찍기, 키보드 모양 전환", "content": "투명도 80 밑그림 위에서 조각이 마우스를 따라다니다 클릭 시 도장을 찍고, 좌우 화살표로 조각 모양을 바꾸며 퍼즐 맞추기", "objects": "조각, 할로윈 마을", "blocks": "마우스 포인터 위치로 이동하기, 마우스를 클릭했는가?, 도장 찍기, ~키를 눌렀을 때, 다음/이전 모양으로 바꾸기, 투명도 효과"}, {"ch": "5차시", "file": "5차시-곤충미로.ent", "title": "곤충을 피해 미로 탈출", "concept": "방향키 좌표 이동, 조건문(만일 ~라면), 충돌 감지", "content": "방향키로 쿠키사람을 상하좌우 이동시키며 움직이는 곤충과 미로 벽을 피하고, 닿으면 출발 위치(-215, 110)로 돌아가기", "objects": "쿠키사람, 장수풍뎅이, 전갈, 무당벌레(2), 커서(1)1, 커서(1), 미로", "blocks": "~키를 눌렀을 때, x/y좌표를 ~만큼 바꾸기, 만일 ~에 닿았는가? 라면, x/y 위치로 이동하기, 화면 끝에 닿으면 튕기기"}, {"ch": "6차시", "file": "6차시-숲 속 정원.ent", "title": "숲 속 정원 가꾸기", "concept": "마우스 클릭 이벤트, 도장 찍기, 크기·모양 조절", "content": "마우스를 따라다니는 나무·식물을 위아래 화살표로 크기를 키우거나 줄이고, 스페이스바로 모양을 바꿔 클릭해 정원 꾸미기", "objects": "사과나무, 숲속(2)", "blocks": "마우스 포인터 위치로 이동하기, 오브젝트를 클릭했을 때, 도장 찍기, 크기를 10/-10만큼 바꾸기, 다음 모양으로 바꾸기"}, {"ch": "7차시", "file": "7차시-과일받기.ent", "title": "하늘에서 떨어지는 과일 받기", "concept": "x/y 좌표 이동, 무작위 위치 생성, 방향 정하기, 소리 재생", "content": "과일 5종이 맨 위(y=150) 무작위 가로 위치에서 아래로 떨어지고, 좌우로 움직이는 난쟁이에 닿으면 숨기기와 소리 재생하기", "objects": "난쟁이(3), 복숭아, 블루베리, 멜론, 딸기, 바나나(1), 시골 풍경", "blocks": "x/y 위치로 이동하기, -240~240 무작위수, y좌표를 -2만큼 바꾸기, 방향을 90°/270°로 정하기, 모양 숨기기, 소리 재생하기"}, {"ch": "8차시", "file": "8차시-우주미로.ent", "title": "초시계 우주미로 대탈출", "concept": "초시계 시작/정지, 다중 장애물 회피, 모든 코드 멈추기", "content": "움직이는 막대·파리를 피해 로봇 고양이로 왕관을 먹고 사이렌에 닿으면 초시계를 멈추고 색깔 효과를 주며 게임 종료하기", "objects": "사이렌, 막대3, 막대2, 막대1, 박스, 왕관(1)1, 왕관(1), 파리, 로봇 고양이, 우주(3)", "blocks": "초시계 시작하기/정지하기, ~에 닿았는가?, 색깔 효과 주기, 모양 숨기기, 모든 코드 멈추기"}, {"ch": "9차시", "file": "9차시-너구리.ent", "title": "사다리 타는 너구리 게임", "concept": "걷기 애니메이션, 스페이스 점프, 조건 반복(~인 동안), 승리/실패", "content": "좌우 이동 및 걷기 모양 전환, 스페이스 점프, 사다리에 닿아 있는 동안 위아래 이동(층 제한), 앵두 숨기기 및 압정 정지 종합 게임", "objects": "너구리, 앵두2, 앵두1, 앵두, 압정2, 압정1, 압정, 사다리, 배경", "blocks": "~키가 눌러져 있는가?, ~인 동안 반복하기, ~에 닿았는가?, y좌표값 비교(부등호), 모양 숨기기, 모든 코드 멈추기"}], "details": [{"ch": "1차시", "file": "1차시-공룡.ent", "obj": "공룡", "type": "sprite", "blockCount": 4, "blockTypes": "when_run_button_click, dialog_time, text, number"}, {"ch": "1차시", "file": "1차시-공룡.ent", "obj": "타이거마스크", "type": "sprite", "blockCount": 8, "blockTypes": "when_run_button_click, hide, wait_second, number, show, dialog_time, text"}, {"ch": "1차시", "file": "1차시-공룡.ent", "obj": "기도하는 사람(1)", "type": "sprite", "blockCount": 0, "blockTypes": "(스크립트 없음 / 배경·고정 오브젝트)"}, {"ch": "1차시", "file": "1차시-공룡.ent", "obj": "도시(1)", "type": "sprite", "blockCount": 0, "blockTypes": "(스크립트 없음 / 배경·고정 오브젝트)"}, {"ch": "2차시", "file": "2차시-기타.ent", "obj": "기타리스트", "type": "sprite", "blockCount": 11, "blockTypes": "when_run_button_click, repeat_basic, change_to_some_shape, get_pictures, wait_second, number"}, {"ch": "2차시", "file": "2차시-기타.ent", "obj": "드럼 - 크래쉬심벌", "type": "sprite", "blockCount": 0, "blockTypes": "(스크립트 없음 / 배경·고정 오브젝트)"}, {"ch": "2차시", "file": "2차시-기타.ent", "obj": "드럼 - 스네어드럼", "type": "sprite", "blockCount": 0, "blockTypes": "(스크립트 없음 / 배경·고정 오브젝트)"}, {"ch": "2차시", "file": "2차시-기타.ent", "obj": "무대", "type": "sprite", "blockCount": 0, "blockTypes": "(스크립트 없음 / 배경·고정 오브젝트)"}, {"ch": "3차시", "file": "3차시-열대어.ent", "obj": "열대어", "type": "sprite", "blockCount": 11, "blockTypes": "when_run_button_click, repeat_inf, move_direction, calc_rand, number, direction_relative, bounce_wall"}, {"ch": "3차시", "file": "3차시-열대어.ent", "obj": "바닷속(2)", "type": "sprite", "blockCount": 0, "blockTypes": "(스크립트 없음 / 배경·고정 오브젝트)"}, {"ch": "4차시", "file": "4차시-퍼즐 맞추기.ent", "obj": "조각", "type": "sprite", "blockCount": 14, "blockTypes": "when_run_button_click, repeat_inf, locate, _if, brush_stamp, is_clicked, when_some_key_pressed, change_to_next_shape, wait_second, number"}, {"ch": "4차시", "file": "4차시-퍼즐 맞추기.ent", "obj": "할로윈 마을", "type": "sprite", "blockCount": 3, "blockTypes": "when_run_button_click, change_effect_amount, number"}, {"ch": "5차시", "file": "5차시-곤충미로.ent", "obj": "쿠키사람", "type": "sprite", "blockCount": 34, "blockTypes": "when_some_key_pressed, move_x, number, move_y, when_run_button_click, repeat_inf, _if, locate_xy, reach_something"}, {"ch": "5차시", "file": "5차시-곤충미로.ent", "obj": "장수풍뎅이", "type": "sprite", "blockCount": 5, "blockTypes": "when_run_button_click, repeat_inf, move_direction, number, bounce_wall"}, {"ch": "5차시", "file": "5차시-곤충미로.ent", "obj": "전갈", "type": "sprite", "blockCount": 5, "blockTypes": "when_run_button_click, repeat_inf, move_direction, number, bounce_wall"}, {"ch": "5차시", "file": "5차시-곤충미로.ent", "obj": "무당벌레(2)", "type": "sprite", "blockCount": 5, "blockTypes": "when_run_button_click, repeat_inf, move_direction, number, bounce_wall"}, {"ch": "5차시", "file": "5차시-곤충미로.ent", "obj": "커서(1)1", "type": "sprite", "blockCount": 0, "blockTypes": "(스크립트 없음 / 배경·고정 오브젝트)"}, {"ch": "5차시", "file": "5차시-곤충미로.ent", "obj": "커서(1)", "type": "sprite", "blockCount": 0, "blockTypes": "(스크립트 없음 / 배경·고정 오브젝트)"}, {"ch": "5차시", "file": "5차시-곤충미로.ent", "obj": "미로", "type": "sprite", "blockCount": 0, "blockTypes": "(스크립트 없음 / 배경·고정 오브젝트)"}, {"ch": "6차시", "file": "6차시-숲 속 정원.ent", "obj": "사과나무", "type": "sprite", "blockCount": 13, "blockTypes": "when_run_button_click, repeat_inf, locate, mouse_clicked, brush_stamp, when_some_key_pressed, change_scale_size, number, change_to_next_shape"}, {"ch": "6차시", "file": "6차시-숲 속 정원.ent", "obj": "숲속(2)", "type": "sprite", "blockCount": 0, "blockTypes": "(스크립트 없음 / 배경·고정 오브젝트)"}, {"ch": "7차시", "file": "7차시-과일받기.ent", "obj": "난쟁이(3)", "type": "sprite", "blockCount": 10, "blockTypes": "when_some_key_pressed, move_x, number, direction_absolute, angle"}, {"ch": "7차시", "file": "7차시-과일받기.ent", "obj": "복숭아", "type": "sprite", "blockCount": 14, "blockTypes": "when_run_button_click, locate_xy, calc_rand, number, repeat_inf, move_y, _if, hide, sound_something_with_block, get_sounds, reach_something"}, {"ch": "7차시", "file": "7차시-과일받기.ent", "obj": "블루베리", "type": "sprite", "blockCount": 14, "blockTypes": "when_run_button_click, locate_xy, calc_rand, number, repeat_inf, move_y, _if, hide, sound_something_with_block, get_sounds, reach_something"}, {"ch": "7차시", "file": "7차시-과일받기.ent", "obj": "멜론", "type": "sprite", "blockCount": 16, "blockTypes": "when_run_button_click, locate_xy, calc_rand, number, wait_second, repeat_inf, move_y, _if, hide, sound_something_with_block, get_sounds, reach_something"}, {"ch": "7차시", "file": "7차시-과일받기.ent", "obj": "딸기", "type": "sprite", "blockCount": 16, "blockTypes": "when_run_button_click, locate_xy, calc_rand, number, wait_second, repeat_inf, move_y, _if, hide, sound_something_with_block, get_sounds, reach_something"}, {"ch": "7차시", "file": "7차시-과일받기.ent", "obj": "바나나(1)", "type": "sprite", "blockCount": 16, "blockTypes": "when_run_button_click, locate_xy, calc_rand, number, wait_second, repeat_inf, move_y, _if, hide, sound_something_with_block, get_sounds, reach_something"}, {"ch": "7차시", "file": "7차시-과일받기.ent", "obj": "시골 풍경", "type": "sprite", "blockCount": 0, "blockTypes": "(스크립트 없음 / 배경·고정 오브젝트)"}, {"ch": "8차시", "file": "8차시-우주미로.ent", "obj": "사이렌", "type": "sprite", "blockCount": 9, "blockTypes": "when_run_button_click, choose_project_timer_action, repeat_inf, _if, add_effect_amount, number, stop_object, reach_something"}, {"ch": "8차시", "file": "8차시-우주미로.ent", "obj": "막대3", "type": "sprite", "blockCount": 7, "blockTypes": "when_run_button_click, repeat_inf, wait_second, number, move_direction, bounce_wall"}, {"ch": "8차시", "file": "8차시-우주미로.ent", "obj": "막대2", "type": "sprite", "blockCount": 7, "blockTypes": "when_run_button_click, repeat_inf, wait_second, number, move_direction, bounce_wall"}, {"ch": "8차시", "file": "8차시-우주미로.ent", "obj": "막대1", "type": "sprite", "blockCount": 7, "blockTypes": "when_run_button_click, repeat_inf, wait_second, number, move_direction, bounce_wall"}, {"ch": "8차시", "file": "8차시-우주미로.ent", "obj": "박스", "type": "sprite", "blockCount": 0, "blockTypes": "(스크립트 없음 / 배경·고정 오브젝트)"}, {"ch": "8차시", "file": "8차시-우주미로.ent", "obj": "왕관(1)1", "type": "sprite", "blockCount": 5, "blockTypes": "when_run_button_click, repeat_inf, _if, hide, reach_something"}, {"ch": "8차시", "file": "8차시-우주미로.ent", "obj": "왕관(1)", "type": "sprite", "blockCount": 5, "blockTypes": "when_run_button_click, repeat_inf, _if, hide, reach_something"}, {"ch": "8차시", "file": "8차시-우주미로.ent", "obj": "파리", "type": "sprite", "blockCount": 7, "blockTypes": "when_run_button_click, repeat_inf, wait_second, number, move_direction, bounce_wall"}, {"ch": "8차시", "file": "8차시-우주미로.ent", "obj": "로봇 고양이", "type": "sprite", "blockCount": 39, "blockTypes": "when_some_key_pressed, move_x, number, move_y, when_run_button_click, repeat_inf, _if, locate_xy, reach_something"}, {"ch": "8차시", "file": "8차시-우주미로.ent", "obj": "우주(3)", "type": "sprite", "blockCount": 0, "blockTypes": "(스크립트 없음 / 배경·고정 오브젝트)"}, {"ch": "9차시", "file": "9차시-너구리.ent", "obj": "너구리", "type": "sprite", "blockCount": 66, "blockTypes": "when_run_button_click, repeat_inf, _if, change_to_some_shape, get_pictures, wait_second, number, is_press_some_key, move_direction, repeat_basic, move_y, when_some_key_pressed, repeat_while_true, locate_y, boolean_basic_operator, text, coordinate_object, reach_something"}, {"ch": "9차시", "file": "9차시-너구리.ent", "obj": "앵두2", "type": "sprite", "blockCount": 5, "blockTypes": "when_run_button_click, repeat_inf, _if, hide, reach_something"}, {"ch": "9차시", "file": "9차시-너구리.ent", "obj": "앵두1", "type": "sprite", "blockCount": 5, "blockTypes": "when_run_button_click, repeat_inf, _if, hide, reach_something"}, {"ch": "9차시", "file": "9차시-너구리.ent", "obj": "앵두", "type": "sprite", "blockCount": 5, "blockTypes": "when_run_button_click, repeat_inf, _if, hide, reach_something"}, {"ch": "9차시", "file": "9차시-너구리.ent", "obj": "압정2", "type": "sprite", "blockCount": 5, "blockTypes": "when_run_button_click, repeat_inf, _if, stop_object, reach_something"}, {"ch": "9차시", "file": "9차시-너구리.ent", "obj": "압정1", "type": "sprite", "blockCount": 5, "blockTypes": "when_run_button_click, repeat_inf, _if, stop_object, reach_something"}, {"ch": "9차시", "file": "9차시-너구리.ent", "obj": "압정", "type": "sprite", "blockCount": 5, "blockTypes": "when_run_button_click, repeat_inf, _if, stop_object, reach_something"}, {"ch": "9차시", "file": "9차시-너구리.ent", "obj": "사다리", "type": "sprite", "blockCount": 0, "blockTypes": "(스크립트 없음 / 배경·고정 오브젝트)"}, {"ch": "9차시", "file": "9차시-너구리.ent", "obj": "배경", "type": "sprite", "blockCount": 0, "blockTypes": "(스크립트 없음 / 배경·고정 오브젝트)"}]};
+  let rawData = FALLBACK_DATA;
+  let stageFilter = "all";
+  let conceptFilter = "all";
+
+  const tip = document.getElementById("svgTip");
+  function showTip(evt, html) {
+    tip.innerHTML = html;
+    tip.style.display = "block";
+    tip.style.left = (evt.clientX + 12) + "px";
+    tip.style.top = (evt.clientY - 28) + "px";
+  }
+  function hideTip() { tip.style.display = "none"; }
+
+  function getLessonNum(chStr) {
+    const m = String(chStr).match(/\d+/);
+    return m ? parseInt(m[0], 10) : 0;
+  }
+
+  function getStageKey(chNum) {
+    if (chNum <= 3) return "basic";
+    if (chNum <= 6) return "inter";
+    return "game";
+  }
+
+  function setStageFilter(val, btn) {
+    stageFilter = val;
+    btn.parentElement.querySelectorAll(".filter-chip").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    applyFilters();
+  }
+
+  function setConceptFilter(val, btn) {
+    conceptFilter = val;
+    btn.parentElement.querySelectorAll(".filter-chip").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    applyFilters();
+  }
+
+  function resetFilters() {
+    stageFilter = "all";
+    conceptFilter = "all";
+    document.getElementById("searchInput").value = "";
+    document.querySelectorAll(".filter-row").forEach((row, idx) => {
+      const chips = row.querySelectorAll(".filter-chip");
+      chips.forEach((c, ci) => c.classList.toggle("active", ci === 0));
+    });
+    applyFilters();
+  }
+
+  function applyFilters() {
+    const q = document.getElementById("searchInput").value.trim().toLowerCase();
+
+    const filteredSummary = rawData.summary.filter(row => {
+      const chNum = getLessonNum(row.ch);
+      if (stageFilter !== "all" && getStageKey(chNum) !== stageFilter) return false;
+      if (conceptFilter !== "all") {
+        const hay = (row.concept + " " + row.blocks + " " + row.content).toLowerCase();
+        if (conceptFilter === "반복" && !(hay.includes("반복") || hay.includes("모양"))) return false;
+        if (conceptFilter === "마우스" && !(hay.includes("마우스") || hay.includes("도장"))) return false;
+        if (conceptFilter === "방향키" && !(hay.includes("방향키") || hay.includes("닿") || hay.includes("충돌"))) return false;
+        if (conceptFilter === "좌표" && !(hay.includes("좌표") || hay.includes("무작위"))) return false;
+        if (conceptFilter === "초시계" && !(hay.includes("초시계") || hay.includes("점프") || hay.includes("종합"))) return false;
+      }
+      if (q) {
+        const full = `${row.ch} ${row.file} ${row.title} ${row.concept} ${row.content} ${row.objects} ${row.blocks}`.toLowerCase();
+        if (!full.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const activeChs = new Set(filteredSummary.map(r => r.ch));
+    const filteredDetails = rawData.details.filter(d => activeChs.has(d.ch));
+
+    renderKPI(filteredSummary, filteredDetails);
+    renderBarChart(filteredSummary, filteredDetails);
+    renderDonutChart(filteredSummary);
+    renderLineChart(filteredSummary, filteredDetails);
+    renderRankChart(filteredDetails);
+    renderHeatmap(filteredSummary);
+    renderStackedChart(filteredSummary, filteredDetails);
+    renderTable(filteredSummary, filteredDetails);
+  }
+
+  function renderKPI(summary, details) {
+    const totalLessons = summary.length;
+    const totalObjs = details.length;
+    const activeObjs = details.filter(d => d.blockCount > 0).length;
+    const staticObjs = totalObjs - activeObjs;
+    const totalBlocks = details.reduce((acc, d) => acc + d.blockCount, 0);
+
+    const uniqBlocks = new Set();
+    details.forEach(d => {
+      if (d.blockCount > 0 && d.blockTypes) {
+        d.blockTypes.split(",").map(s => s.trim()).filter(Boolean).forEach(b => uniqBlocks.add(b));
+      }
+    });
+
+    document.getElementById("kpiLessons").textContent = totalLessons;
+    document.getElementById("kpiObjects").textContent = totalObjs;
+    document.getElementById("kpiObjSub").textContent = `동작 ${activeObjs} · 배경/고정 ${staticObjs}`;
+    document.getElementById("kpiBlocks").textContent = totalBlocks;
+    document.getElementById("kpiBlockAvg").textContent = `차시당 평균 ${totalLessons ? (totalBlocks / totalLessons).toFixed(1) : 0}개`;
+    document.getElementById("kpiUniqueBlocks").textContent = uniqBlocks.size;
+  }
+
+  function renderBarChart(summary, details) {
+    const box = document.getElementById("barChartBox");
+    if (!summary.length) { box.innerHTML = "<p style='padding:40px;text-align:center;'>조건에 맞는 데이터가 없습니다.</p>"; return; }
+
+    const stats = summary.map(s => {
+      const ds = details.filter(d => d.ch === s.ch);
+      return {
+        ch: s.ch,
+        title: s.title,
+        objs: ds.length,
+        blocks: ds.reduce((a, b) => a + b.blockCount, 0)
+      };
+    });
+
+    const W = 580, H = 250, padL = 38, padR = 16, padT = 22, padB = 34;
+    const cw = W - padL - padR, ch = H - padT - padB;
+    const maxVal = Math.max(10, ...stats.map(s => Math.max(s.objs, s.blocks)));
+    const groupW = cw / stats.length;
+    const barW = Math.min(20, groupW * 0.34);
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="250">`;
+    // Grid lines
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + ch - (ch * i / 4);
+      const val = Math.round(maxVal * i / 4);
+      svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e5e7eb" stroke-width="1"/>`;
+      svg += `<text x="${padL - 6}" y="${y + 4}" font-size="10" text-anchor="end" fill="#6b7280">${val}</text>`;
+    }
+
+    stats.forEach((s, i) => {
+      const gx = padL + i * groupW + groupW / 2;
+      const hObj = (s.objs / maxVal) * ch;
+      const hBlk = (s.blocks / maxVal) * ch;
+      const x1 = gx - barW - 2;
+      const x2 = gx + 2;
+      svg += `<rect x="${x1}" y="${padT + ch - hObj}" width="${barW}" height="${hObj}" rx="4" fill="#dfc5fe" stroke="#111" stroke-width="1.5"
+        onmousemove="showTip(event, '${s.ch} (${s.title})<br>오브젝트: ${s.objs}개')" onmouseleave="hideTip()"/>`;
+      svg += `<rect x="${x2}" y="${padT + ch - hBlk}" width="${barW}" height="${hBlk}" rx="4" fill="#b9fbc0" stroke="#111" stroke-width="1.5"
+        onmousemove="showTip(event, '${s.ch} (${s.title})<br>사용 블록: ${s.blocks}개')" onmouseleave="hideTip()"/>`;
+      svg += `<text x="${gx}" y="${H - 12}" font-size="11" font-weight="bold" text-anchor="middle" fill="#111">${s.ch}</text>`;
+    });
+
+    // Legend
+    svg += `<rect x="${W - 190}" y="4" width="12" height="12" rx="3" fill="#dfc5fe" stroke="#111"/><text x="${W - 174}" y="14" font-size="11" fill="#111">오브젝트 수</text>`;
+    svg += `<rect x="${W - 95}" y="4" width="12" height="12" rx="3" fill="#b9fbc0" stroke="#111"/><text x="${W - 79}" y="14" font-size="11" fill="#111">블록 수</text>`;
+    svg += `</svg>`;
+    box.innerHTML = svg;
+  }
+
+  function renderDonutChart(summary) {
+    const box = document.getElementById("donutChartBox");
+    if (!summary.length) { box.innerHTML = "<p>데이터 없음</p>"; return; }
+
+    const groups = [
+      { label: "기초 입문 (1~3차시)", count: 0, color: "#dfc5fe" },
+      { label: "상호작용·미로 (4~6차시)", count: 0, color: "#b9fbc0" },
+      { label: "게임 프로젝트 (7~9차시)", count: 0, color: "#fbcfe8" }
+    ];
+    summary.forEach(s => {
+      const n = getLessonNum(s.ch);
+      if (n <= 3) groups[0].count++;
+      else if (n <= 6) groups[1].count++;
+      else groups[2].count++;
+    });
+
+    const total = summary.length;
+    const R = 78, cx = 100, cy = 100, rIn = 44;
+    let startAngle = -Math.PI / 2;
+    let paths = "";
+
+    groups.forEach(g => {
+      if (g.count === 0) return;
+      const slice = (g.count / total) * Math.PI * 2;
+      if (g.count === total) {
+        paths += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${g.color}" stroke="#111" stroke-width="2"
+          onmousemove="showTip(event, '${g.label}: ${g.count}차시 (100%)')" onmouseleave="hideTip()"/>`;
+      } else {
+        const endAngle = startAngle + slice;
+        const x1 = cx + R * Math.cos(startAngle), y1 = cy + R * Math.sin(startAngle);
+        const x2 = cx + R * Math.cos(endAngle), y2 = cy + R * Math.sin(endAngle);
+        const large = slice > Math.PI ? 1 : 0;
+        paths += `<path d="M ${cx} ${cy} L ${x1} ${y1} A ${R} ${R} 0 ${large} 1 ${x2} ${y2} Z" fill="${g.color}" stroke="#111" stroke-width="2"
+          onmousemove="showTip(event, '${g.label}: ${g.count}차시 (${Math.round(g.count/total*100)}%)')" onmouseleave="hideTip()"/>`;
+        startAngle = endAngle;
+      }
+    });
+
+    const svg = `
+      <svg viewBox="0 0 200 200" width="200" height="200">
+        ${paths}
+        <circle cx="${cx}" cy="${cy}" r="${rIn}" fill="#fff" stroke="#111" stroke-width="2"/>
+        <text x="${cx}" y="${cy - 2}" font-size="22" font-weight="bold" text-anchor="middle" fill="#111">${total}차시</text>
+        <text x="${cx}" y="${cy + 16}" font-size="11" text-anchor="middle" fill="#6b7280">선택됨</text>
+      </svg>
+      <div class="legend-list">
+        ${groups.map(g => `
+          <div class="legend-item">
+            <span class="legend-dot" style="background:${g.color};"></span>
+            <span><strong>${g.label}</strong>: ${g.count}개 (${Math.round(g.count/total*100)}%)</span>
+          </div>
+        `).join("")}
+      </div>
+    `;
+    box.innerHTML = svg;
+  }
+
+  function renderLineChart(summary, details) {
+    const box = document.getElementById("lineChartBox");
+    if (!summary.length) { box.innerHTML = "<p>데이터 없음</p>"; return; }
+
+    const pts = summary.map(s => {
+      const ds = details.filter(d => d.ch === s.ch);
+      return { ch: s.ch, blocks: ds.reduce((a, b) => a + b.blockCount, 0) };
+    });
+
+    const W = 520, H = 230, padL = 38, padR = 20, padT = 20, padB = 34;
+    const cw = W - padL - padR, ch = H - padT - padB;
+    const maxV = Math.max(10, ...pts.map(p => p.blocks));
+
+    const coords = pts.map((p, i) => {
+      const x = pts.length === 1 ? padL + cw / 2 : padL + (i / (pts.length - 1)) * cw;
+      const y = padT + ch - (p.blocks / maxV) * ch;
+      return { ...p, x, y };
+    });
+
+    const lineD = coords.map((c, i) => `${i === 0 ? "M" : "L"} ${c.x} ${c.y}`).join(" ");
+    const areaD = `${lineD} L ${coords[coords.length - 1].x} ${padT + ch} L ${coords[0].x} ${padT + ch} Z`;
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="230">`;
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + ch - (ch * i / 4);
+      svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e5e7eb" stroke-width="1"/>`;
+      svg += `<text x="${padL - 6}" y="${y + 4}" font-size="10" text-anchor="end" fill="#6b7280">${Math.round(maxV * i / 4)}</text>`;
+    }
+    if (coords.length > 1) {
+      svg += `<path d="${areaD}" fill="rgba(223, 197, 254, 0.45)"/>`;
+      svg += `<path d="${lineD}" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }
+    coords.forEach(c => {
+      svg += `<circle cx="${c.x}" cy="${c.y}" r="6" fill="#fbcfe8" stroke="#111" stroke-width="2"
+        onmousemove="showTip(event, '${c.ch}: 총 ${c.blocks}개 블록')" onmouseleave="hideTip()"/>`;
+      svg += `<text x="${c.x}" y="${c.y - 10}" font-size="10" font-weight="bold" text-anchor="middle" fill="#111">${c.blocks}</text>`;
+      svg += `<text x="${c.x}" y="${H - 10}" font-size="11" font-weight="bold" text-anchor="middle" fill="#111">${c.ch}</text>`;
+    });
+    svg += `</svg>`;
+    box.innerHTML = svg;
+  }
+
+  function renderRankChart(details) {
+    const box = document.getElementById("rankChartBox");
+    const counts = {};
+    const KR_MAP = {
+      number: "숫자 값", when_run_button_click: "시작하기 클릭", repeat_inf: "계속 반복하기",
+      _if: "만일 ~라면", reach_something: "~에 닿았는가?", when_some_key_pressed: "키를 눌렀을 때",
+      move_direction: "이동 방향으로 움직이기", bounce_wall: "화면 끝에서 튕기기",
+      locate_xy: "x/y 위치로 이동", move_y: "y좌표 바꾸기", move_x: "x좌표 바꾸기",
+      hide: "모양 숨기기", wait_second: "기다리기", calc_rand: "무작위수",
+      is_press_some_key: "키가 눌러졌는가?", change_to_some_shape: "모양 바꾸기"
+    };
+    details.forEach(d => {
+      if (d.blockCount > 0 && d.blockTypes) {
+        d.blockTypes.split(",").map(s => s.trim()).filter(Boolean).forEach(bt => {
+          counts[bt] = (counts[bt] || 0) + 1;
+        });
+      }
+    });
+
+    const top = Object.entries(counts)
+      .filter(([k]) => k !== "number" && k !== "text")
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8);
+
+    if (!top.length) { box.innerHTML = "<p>블록 데이터 없음</p>"; return; }
+
+    const maxC = top[0][1];
+    const W = 520, H = 240, padL = 165, padR = 36;
+    const rowH = (H - 16) / top.length;
+    const colors = ["#dfc5fe", "#b9fbc0", "#fbcfe8", "#bae6fd", "#fef08a", "#dfc5fe", "#b9fbc0", "#fbcfe8"];
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="240">`;
+    top.forEach(([bt, cnt], i) => {
+      const y = 10 + i * rowH;
+      const bw = ((W - padL - padR) * cnt) / maxC;
+      const label = KR_MAP[bt] || bt;
+      svg += `<text x="${padL - 8}" y="${y + rowH * 0.62}" font-size="11" font-weight="bold" text-anchor="end" fill="#111">${label}</text>`;
+      svg += `<rect x="${padL}" y="${y + 3}" width="${bw}" height="${rowH - 8}" rx="6" fill="${colors[i]}" stroke="#111" stroke-width="1.5"
+        onmousemove="showTip(event, '${label} (${bt})<br>${cnt}개 오브젝트에서 사용')" onmouseleave="hideTip()"/>`;
+      svg += `<text x="${padL + bw + 6}" y="${y + rowH * 0.62}" font-size="11" font-weight="bold" fill="#111">${cnt}</text>`;
+    });
+    svg += `</svg>`;
+    box.innerHTML = svg;
+  }
+
+  function renderHeatmap(summary) {
+    const box = document.getElementById("heatmapBox");
+    if (!summary.length) { box.innerHTML = "<p>데이터 없음</p>"; return; }
+
+    const cols = [
+      { key: "순차/대기", match: ["순차", "기다리기", "말하기"] },
+      { key: "반복/모양", match: ["반복", "모양"] },
+      { key: "무작위/좌표", match: ["무작위", "좌표"] },
+      { key: "마우스/도장", match: ["마우스", "도장"] },
+      { key: "키보드/점프", match: ["방향키", "키보드", "점프"] },
+      { key: "조건/충돌", match: ["조건", "충돌", "닿", "초시계"] }
+    ];
+
+    let html = `<table class="heatmap-table"><thead><tr><th>차시</th>`;
+    cols.forEach(c => { html += `<th>${c.key}</th>`; });
+    html += `</tr></thead><tbody>`;
+
+    summary.forEach(s => {
+      const text = `${s.concept} ${s.content} ${s.blocks}`;
+      html += `<tr><td style="font-family:'Jalnan2',sans-serif;">${s.ch}</td>`;
+      cols.forEach(c => {
+        const has = c.match.some(m => text.includes(m));
+        html += `<td class="${has ? 'hm-on' : 'hm-off'}">${has ? "●" : "·"}</td>`;
+      });
+      html += `</tr>`;
+    });
+    html += `</tbody></table>`;
+    box.innerHTML = html;
+  }
+
+  function renderStackedChart(summary, details) {
+    const box = document.getElementById("stackedBox");
+    if (!summary.length) { box.innerHTML = "<p>데이터 없음</p>"; return; }
+
+    const active = details.filter(d => d.blockCount > 0).length;
+    const bgStatic = details.length - active;
+    const total = details.length || 1;
+    const pAct = Math.round((active / total) * 100);
+    const pSta = 100 - pAct;
+
+    box.innerHTML = `
+      <div style="display:flex; flex-direction:column; gap:16px; padding-top:12px;">
+        <div style="font-size:0.92rem; color:var(--text-body);">
+          전체 <strong>${details.length}개</strong> 오브젝트 중 실제로 코딩 블록이 들어있는 동작 오브젝트와 배경·고정 오브젝트 비율입니다.
+        </div>
+        <div style="height:36px; border:2px solid #111; border-radius:999px; overflow:hidden; display:flex;">
+          <div style="width:${pAct}%; background:#b9fbc0; display:flex; align-items:center; justify-content:center; font-family:'Jalnan2',sans-serif; font-size:0.85rem; border-right:2px solid #111;">
+            동작 ${pAct}%
+          </div>
+          <div style="width:${pSta}%; background:#fbcfe8; display:flex; align-items:center; justify-content:center; font-family:'Jalnan2',sans-serif; font-size:0.85rem;">
+            배경/고정 ${pSta}%
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div style="background:#f0fdf4; border:1.5px solid #111; border-radius:12px; padding:12px;">
+            <div style="font-size:0.8rem; color:#4b5563;">동작 오브젝트</div>
+            <div style="font-family:'Jalnan2',sans-serif; font-size:1.5rem;">${active}개</div>
+          </div>
+          <div style="background:#fdf2f8; border:1.5px solid #111; border-radius:12px; padding:12px;">
+            <div style="font-size:0.8rem; color:#4b5563;">배경·고정 오브젝트</div>
+            <div style="font-family:'Jalnan2',sans-serif; font-size:1.5rem;">${bgStatic}개</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderTable(summary, details) {
+    document.getElementById("tableCount").textContent = summary.length;
+    const tbody = document.getElementById("dataTableBody");
+    if (!summary.length) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px;">필터 조건에 해당하는 차시가 없습니다.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = summary.map(s => {
+      const ds = details.filter(d => d.ch === s.ch);
+      const bCnt = ds.reduce((a, b) => a + b.blockCount, 0);
+      const concepts = s.concept.split(",").map(c => `<span class="tag-pill">${c.trim()}</span>`).join("");
+      return `
+        <tr>
+          <td style="font-family:'Jalnan2',sans-serif; text-align:center;">${s.ch}</td>
+          <td><strong>${s.title}</strong><br><small style="color:#6b7280;">${s.file}</small></td>
+          <td>${concepts}</td>
+          <td>${s.content}</td>
+          <td style="font-size:0.82rem;">${s.objects}</td>
+          <td style="font-family:'Jalnan2',sans-serif; text-align:center;">${bCnt}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  // Pure Browser Zero-Dependency .xlsx Parser (ZIP + Deflate-raw + XML)
+  async function parseXlsxArrayBuffer(buf) {
+    const view = new DataView(buf);
+    const bytes = new Uint8Array(buf);
+    let eocd = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
+      if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error("올바른 XLSX(ZIP) 파일이 아닙니다.");
+
+    const cdSize = view.getUint32(eocd + 12, true);
+    const cdOffset = view.getUint32(eocd + 16, true);
+    const files = {};
+    let ptr = cdOffset;
+    const dec = new TextDecoder("utf-8");
+
+    while (ptr < cdOffset + cdSize) {
+      if (view.getUint32(ptr, true) !== 0x02014b50) break;
+      const method = view.getUint16(ptr + 10, true);
+      const compSize = view.getUint32(ptr + 20, true);
+      const nameLen = view.getUint16(ptr + 28, true);
+      const extraLen = view.getUint16(ptr + 30, true);
+      const cmtLen = view.getUint16(ptr + 32, true);
+      const locOffset = view.getUint32(ptr + 42, true);
+      const name = dec.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
+      ptr += 46 + nameLen + extraLen + cmtLen;
+
+      const lNameLen = view.getUint16(locOffset + 26, true);
+      const lExtraLen = view.getUint16(locOffset + 28, true);
+      const dataStart = locOffset + 30 + lNameLen + lExtraLen;
+      const compData = bytes.subarray(dataStart, dataStart + compSize);
+
+      if (method === 0) {
+        files[name] = dec.decode(compData);
+      } else if (method === 8) {
+        const ds = new DecompressionStream("deflate-raw");
+        const writer = ds.writable.getWriter();
+        writer.write(compData);
+        writer.close();
+        const outBuf = await new Response(ds.readable).arrayBuffer();
+        files[name] = dec.decode(outBuf);
+      }
+    }
+
+    const dom = new DOMParser();
+    const sst = [];
+    if (files["xl/sharedStrings.xml"]) {
+      const sDoc = dom.parseFromString(files["xl/sharedStrings.xml"], "application/xml");
+      Array.from(sDoc.getElementsByTagName("si")).forEach(si => {
+        const ts = Array.from(si.getElementsByTagName("t")).map(t => t.textContent || "").join("");
+        sst.push(ts);
+      });
+    }
+
+    function readSheet(xmlStr) {
+      if (!xmlStr) return [];
+      const doc = dom.parseFromString(xmlStr, "application/xml");
+      return Array.from(doc.getElementsByTagName("row")).map(r => {
+        return Array.from(r.getElementsByTagName("c")).map(c => {
+          const t = c.getAttribute("t");
+          const v = c.getElementsByTagName("v")[0];
+          if (t === "s" && v) return sst[parseInt(v.textContent, 10)] || "";
+          if (t === "inlineStr") {
+            return Array.from(c.getElementsByTagName("t")).map(x => x.textContent || "").join("");
+          }
+          return v ? v.textContent : "";
+        });
+      });
+    }
+
+    const s1 = readSheet(files["xl/worksheets/sheet1.xml"]);
+    const s2 = readSheet(files["xl/worksheets/sheet2.xml"]);
+
+    const summary = s1.slice(2).filter(r => r.length >= 7 && r[0]).map(r => ({
+      ch: r[0], file: r[1], title: r[2], concept: r[3], content: r[4], objects: r[5], blocks: r[6]
+    }));
+    const details = s2.slice(2).filter(r => r.length >= 6 && r[0]).map(r => ({
+      ch: r[0], file: r[1], obj: r[2], type: r[3], blockCount: parseInt(r[4], 10) || 0, blockTypes: r[5]
+    }));
+    return { summary, details };
+  }
+
+  async function handleFile(file) {
+    try {
+      const buf = await file.arrayBuffer();
+      const parsed = await parseXlsxArrayBuffer(buf);
+      if (parsed.summary.length > 0) {
+        rawData = parsed;
+        document.getElementById("excelStatus").innerHTML = `불러온 파일: <strong>${file.name}</strong> (${parsed.summary.length}차시, ${parsed.details.length}오브젝트)`;
+        applyFilters();
+      }
+    } catch (e) {
+      alert("엑셀 파일을 읽는 중 오류가 발생했습니다: " + e.message);
+    }
+  }
+
+  document.getElementById("xlsxInput").addEventListener("change", e => {
+    if (e.target.files[0]) handleFile(e.target.files[0]);
+  });
+
+  const dz = document.getElementById("dropZone");
+  dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+  dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+  dz.addEventListener("drop", e => {
+    e.preventDefault();
+    dz.classList.remove("dragover");
+    if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+  });
+
+  // Try auto-fetching local xlsx when served over http://, otherwise use fallback silently
+  fetch("./엔트리_예제_정리.xlsx")
+    .then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+    .then(buf => parseXlsxArrayBuffer(buf))
+    .then(parsed => {
+      if (parsed.summary.length > 0) {
+        rawData = parsed;
+        applyFilters();
+      }
+    })
+    .catch(() => {});
+
+  applyFilters();
+</script>
+</body>
+</html>
